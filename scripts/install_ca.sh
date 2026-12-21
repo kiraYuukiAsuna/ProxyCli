@@ -9,14 +9,14 @@ Install or uninstall this toolkit's mitmproxy CA certificate in the OS trust sto
 
 Options:
   --cert PATH    Path to the CA certificate PEM file
-                 (default: ~/.http-proxy-toolkit/mitmproxy/mitmproxy-ca-cert.pem)
+                 (default: ~/.mitmproxy/mitmproxy-ca-cert.pem)
   --system       macOS: use System Keychain (with sudo) instead of Login Keychain
   --uninstall    Remove the CA certificate from the OS trust store
   -h, --help     Show this help message
 EOF
 }
 
-cert_path="$HOME/.http-proxy-toolkit/mitmproxy/mitmproxy-ca-cert.pem"
+cert_path="$HOME/.mitmproxy/mitmproxy-ca-cert.pem"
 system_scope=0
 uninstall_mode=0
 

@@ -1,5 +1,5 @@
 param(
-    [string]$CertPath = (Join-Path $env:USERPROFILE '.http-proxy-toolkit\mitmproxy\mitmproxy-ca-cert.pem'),
+    [string]$CertPath = (Join-Path $env:USERPROFILE '.mitmproxy\mitmproxy-ca-cert.pem'),
     [switch]$System,
     [switch]$Uninstall
 )

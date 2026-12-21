@@ -9,7 +9,7 @@ if ($Off) {
     Write-Host 'HTTP/HTTPS proxy disabled in this terminal.'
     return
 }
-$proxyCa = Join-Path $env:USERPROFILE '.http-proxy-toolkit\mitmproxy\mitmproxy-ca-cert.pem'
+$proxyCa = Join-Path $env:USERPROFILE '.mitmproxy\mitmproxy-ca-cert.pem'
 if (-not (Test-Path -LiteralPath $proxyCa -PathType Leaf)) {
     throw "CA not found: $proxyCa. Start the proxy first."
 }

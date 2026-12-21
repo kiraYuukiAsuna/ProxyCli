@@ -6,7 +6,7 @@ _http_proxy_env() {
     return 2
   fi
   local proxy_port="${1:-8080}"
-  local proxy_ca="$HOME/.http-proxy-toolkit/mitmproxy/mitmproxy-ca-cert.pem"
+  local proxy_ca="$HOME/.mitmproxy/mitmproxy-ca-cert.pem"
   if [[ "$proxy_port" == "-h" || "$proxy_port" == "--help" ]]; then
     echo 'Usage: source ./scripts/proxy_env.sh [PORT|off]'
     return 0

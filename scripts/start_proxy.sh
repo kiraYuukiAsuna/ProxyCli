@@ -130,7 +130,7 @@ else
 fi
 
 umask 077
-proxy_ca_dir="$HOME/.http-proxy-toolkit/mitmproxy"
+proxy_ca_dir="$HOME/.mitmproxy"
 mkdir -p "$proxy_ca_dir"
 addon="$toolkit_dir/assets/http_proxy/add_header.py"
 

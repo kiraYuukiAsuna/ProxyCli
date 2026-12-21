@@ -6,3 +6,4 @@ __pycache__/
 *.pem
 *.key
 *.p12
+assets/http_proxy/proxy_config.json

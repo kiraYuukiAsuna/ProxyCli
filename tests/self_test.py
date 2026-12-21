@@ -2,7 +2,9 @@
 """Check the portable proxy rules using temporary, credential-free fixtures."""
 
 import base64
+import contextlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -108,7 +110,6 @@ with tempfile.TemporaryDirectory(prefix='http-proxy-check-') as temp:
         'scripts/proxy_env.sh',
         'scripts/install_ca.sh',
         'assets/http_proxy/add_header.py',
-        'assets/http_proxy/proxy_config.json',
         'examples/proxy_config.example.json',
     ):
         target = bundle / relative
@@ -125,7 +126,9 @@ with tempfile.TemporaryDirectory(prefix='http-proxy-check-') as temp:
         assert (run.returncode == 0) == ok, run.stderr
         return run.stdout
 
-    command('clear')
+    assert not config.exists()
+    assert json.loads(command('show')) == {'custom_headers': {}, 'request_modifiers': [], 'response_modifiers': []}
+
     stub = types.ModuleType('mitmproxy')
     stub.http = types.SimpleNamespace(HTTPFlow=object, Headers=FakeMultiDict)
     sys.modules['mitmproxy'] = stub
@@ -140,12 +143,15 @@ with tempfile.TemporaryDirectory(prefix='http-proxy-check-') as temp:
         )
 
     untouched = flow()
-    addon.request(untouched)
-    addon.response(untouched)
+    missing_buf = io.StringIO()
+    with contextlib.redirect_stdout(missing_buf):
+        addon.request(untouched)
+        addon.response(untouched)
+    assert missing_buf.getvalue() == ''
     assert untouched.request.headers == {} and json.loads(untouched.response.text)['keep'] == 1
 
     command('headers', 'X-Debug-Label=value=with=equals')
-    addon._config_mtime = 0
+    assert config.exists()
     injected = flow()
     addon.request(injected)
     assert injected.request.headers == {'X-Debug-Label': 'value=with=equals'}
@@ -329,10 +335,24 @@ with tempfile.TemporaryDirectory(prefix='http-proxy-check-') as temp:
     addon._deep_merge(base, {'nested': {'b': 3}})
     assert base == {'nested': {'a': 1, 'b': 3}, 'keep': 2}
 
+    # Removing proxy_config.json resets cached rules back to empty without repeating errors
+    config.unlink()
+    after_remove = flow()
+    addon.request(after_remove)
+    assert after_remove.request.headers == {}
+    after_remove_again = flow()
+    quiet_buf = io.StringIO()
+    with contextlib.redirect_stdout(quiet_buf):
+        addon.request(after_remove_again)
+        addon.response(after_remove_again)
+    assert quiet_buf.getvalue() == ''
+    assert after_remove_again.request.headers == {}
+
     command('clear')
+    assert config.exists()
     assert json.loads(command('show')) == {'custom_headers': {}, 'request_modifiers': [], 'response_modifiers': []}
 
-    checks = 15
+    checks = 17
     bash = shutil.which('bash')
     if bash and os.name != 'nt':
         fake_bin = Path(temp) / 'bin'
@@ -358,7 +378,7 @@ with tempfile.TemporaryDirectory(prefix='http-proxy-check-') as temp:
         start_env['PATH'] = f'{fake_bin}{os.pathsep}{start_env.get("PATH", "")}'
         start_env['HOME'] = str(fake_home)
         addon_path = str(bundle / 'assets/http_proxy/add_header.py')
-        confdir_opt = f'confdir={fake_home}/.http-proxy-toolkit/mitmproxy'
+        confdir_opt = f'confdir={fake_home}/.mitmproxy'
 
         def run_start(*args, ok=True):
             if record_file.exists():
@@ -407,7 +427,7 @@ with tempfile.TemporaryDirectory(prefix='http-proxy-check-') as temp:
 
         # Generic proxy_env.sh checks
         env_script = str(bundle / 'scripts/proxy_env.sh')
-        fake_ca_dir = fake_home / '.http-proxy-toolkit/mitmproxy'
+        fake_ca_dir = fake_home / '.mitmproxy'
         fake_ca = fake_ca_dir / 'mitmproxy-ca-cert.pem'
 
         # Missing CA fails

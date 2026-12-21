@@ -13,7 +13,7 @@ scripts/start_proxy.ps1      Windows PowerShell 前台启动
 scripts/proxy_env.ps1        PowerShell 启用或停用通用代理环境变量
 scripts/install_ca.ps1       Windows PowerShell 安装或卸载系统信任 CA 证书
 scripts/http_proxy.py        查看、修改、清空代理规则
-assets/http_proxy/           mitmproxy 插件和当前规则
+assets/http_proxy/           mitmproxy 插件与本地规则文件（按需自动生成，不提交 Git）
 examples/                    通用配置示例
 tests/self_test.py           配置、插件、环境、CA 与启动脚本自检
 ```
@@ -44,7 +44,7 @@ Windows 的 Python 命令使用 `python`；如本机使用 `py -3`，相应替�
 bash ./scripts/start_proxy.sh 8080
 ```
 
-代理只监听 `127.0.0.1`。首次运行会在用户目录创建独立 CA，等待终端显示代理已监听后继续。端口占用时启动会失败；可换成 `18080`，并同步修改终端 B 的端口。
+代理只监听 `127.0.0.1`。首次运行会在用户目录（`~/.mitmproxy`）生成默认 CA，等待终端显示代理已监听后继续。端口占用时启动会失败；可换成 `18080`，并同步修改终端 B 的端口。
 
 **终端 B：启用代理并执行自己的测试命令。**
 
@@ -62,10 +62,10 @@ export http_proxy="http://127.0.0.1:8080"
 export https_proxy="http://127.0.0.1:8080"
 export HTTP_PROXY="http://127.0.0.1:8080"
 export HTTPS_PROXY="http://127.0.0.1:8080"
-export SSL_CERT_FILE="$HOME/.http-proxy-toolkit/mitmproxy/mitmproxy-ca-cert.pem"
-export REQUESTS_CA_BUNDLE="$HOME/.http-proxy-toolkit/mitmproxy/mitmproxy-ca-cert.pem"
-export CURL_CA_BUNDLE="$HOME/.http-proxy-toolkit/mitmproxy/mitmproxy-ca-cert.pem"
-export NODE_EXTRA_CA_CERTS="$HOME/.http-proxy-toolkit/mitmproxy/mitmproxy-ca-cert.pem"
+export SSL_CERT_FILE="$HOME/.mitmproxy/mitmproxy-ca-cert.pem"
+export REQUESTS_CA_BUNDLE="$HOME/.mitmproxy/mitmproxy-ca-cert.pem"
+export CURL_CA_BUNDLE="$HOME/.mitmproxy/mitmproxy-ca-cert.pem"
+export NODE_EXTRA_CA_CERTS="$HOME/.mitmproxy/mitmproxy-ca-cert.pem"
 ```
 
 这些 CA 变量可让支持对应变量的 CLI（如 `curl`、Python `urllib`/`requests`/`httpx`、Node.js、OpenSSL 等）自动信任代理签发的 HTTPS 证书。对于使用操作系统证书库的客户端（如浏览器、Electron、macOS 原生程序 / Go 程序、GUI 应用等），请按下方「[安装与卸载 CA 证书](#安装与卸载-ca-证书)」安装本工具包生成的 mitmproxy CA。
@@ -105,12 +105,12 @@ curl.exe -i https://example.com
 
 ```powershell
 # 窗口 A
-mitmdump --listen-host 127.0.0.1 --listen-port 8080 --set "confdir=$env:USERPROFILE\.http-proxy-toolkit\mitmproxy" --flow-detail 0 -s .\assets\http_proxy\add_header.py
+mitmdump --listen-host 127.0.0.1 --listen-port 8080 --set "confdir=$env:USERPROFILE\.mitmproxy" --flow-detail 0 -s .\assets\http_proxy\add_header.py
 
 # 窗口 B：启用
 $env:HTTP_PROXY = 'http://127.0.0.1:8080'
 $env:HTTPS_PROXY = 'http://127.0.0.1:8080'
-$env:SSL_CERT_FILE = "$env:USERPROFILE\.http-proxy-toolkit\mitmproxy\mitmproxy-ca-cert.pem"
+$env:SSL_CERT_FILE = "$env:USERPROFILE\.mitmproxy\mitmproxy-ca-cert.pem"
 $env:REQUESTS_CA_BUNDLE = $env:SSL_CERT_FILE
 $env:CURL_CA_BUNDLE = $env:SSL_CERT_FILE
 $env:NODE_EXTRA_CA_CERTS = $env:SSL_CERT_FILE
@@ -125,7 +125,7 @@ foreach ($name in @('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy', 'S
 
 HTTPS 流量经过代理时由本地 mitmproxy CA 动态签发证书。仅靠 `proxy_env.sh` / `proxy_env.ps1` 设置环境变量只能覆盖读取 `SSL_CERT_FILE` / `REQUESTS_CA_BUNDLE` / `CURL_CA_BUNDLE` / `NODE_EXTRA_CA_CERTS` 的命令行工具；对于依赖操作系统信任库的客户端（Chrome / Safari / Edge、Electron、macOS 原生及 Go 程序、Windows 原生应用等），需要将 CA 证书安装到系统信任库。
 
-**前提**：先启动一次代理（`start_proxy.sh` / `start_proxy.ps1`），等待生成 `~/.http-proxy-toolkit/mitmproxy/mitmproxy-ca-cert.pem` 后再执行安装脚本。
+**前提**：先启动一次代理（`start_proxy.sh` / `start_proxy.ps1`），等待生成 `~/.mitmproxy/mitmproxy-ca-cert.pem` 后再执行安装脚本。
 
 ### macOS / Linux
 
@@ -163,11 +163,11 @@ bash ./scripts/install_ca.sh --system --uninstall
 - **浏览器 / 移动设备（备选）**：配置代理后直接访问 `http://mitm.it`，可按页面提示下载并安装当前代理的 CA 证书。
 - **Firefox**：默认使用独立证书库，不自动信任系统根证书；可在 `about:config` 将 `security.enterprise_roots.enabled` 设为 `true`，或在「设置 → 隐私与安全 → 证书 → 查看证书 → 证书颁发机构」手动导入 `mitmproxy-ca-cert.pem`。
 - **Java**：使用独立 `cacerts` 信任库，可通过 `keytool -importcert` 导入该证书。
-- **安全提醒**：信任该 CA 后，持有对应私钥（`mitmproxy-ca.pem`）即可签发任意域名证书。请勿外泄 `.http-proxy-toolkit/mitmproxy` 目录，调试结束后及时卸载。
+- **安全提醒**：信任该 CA 后，持有对应私钥（`mitmproxy-ca.pem`）即可签发任意域名证书。请勿外泄 `~/.mitmproxy` 目录，调试结束后及时卸载。
 
 ## 注入 Header
 
-默认规则为空，代理正常转发请求与响应。按测试需要添加规则；以下使用通用示例值：
+默认无本地规则文件（等效为空规则），代理正常转发请求与响应。首次使用 `http_proxy.py` 写入规则时会自动创建 `assets/http_proxy/proxy_config.json`（已被 `.gitignore` 忽略，不提交到仓库）。按测试需要添加规则；以下使用通用示例值：
 
 ```sh
 python3 ./scripts/http_proxy.py headers X-Debug-Label=local-test
@@ -260,7 +260,7 @@ python3 ./scripts/http_proxy.py request \
 python3 ./scripts/http_proxy.py clear
 ```
 
-完整 CLI 参数可通过 `python3 ./scripts/http_proxy.py request --help` 查看。复杂规则或 Windows PowerShell 环境建议直接编辑 `assets/http_proxy/proxy_config.json`（修改后自动热加载，无需重启代理），完整配置结构见 `examples/proxy_config.example.json`。
+完整 CLI 参数可通过 `python3 ./scripts/http_proxy.py request --help` 查看。复杂规则或 Windows PowerShell 环境建议直接编辑 `assets/http_proxy/proxy_config.json`（文件不存在时可从 `examples/proxy_config.example.json` 复制创建或先执行一次 `http_proxy.py clear`，修改后自动热加载，无需重启代理），完整配置结构见 `examples/proxy_config.example.json`。
 
 ### `request_modifiers` 支持的全部字段
 
@@ -321,7 +321,7 @@ PowerShell 建议直接编辑 `assets/http_proxy/proxy_config.json`，避免不�
 
 停用脚本会清除当前终端中的通用代理与 CA 环境变量（`http_proxy`、`https_proxy`、`HTTP_PROXY`、`HTTPS_PROXY`、`SSL_CERT_FILE`、`REQUESTS_CA_BUNDLE`、`CURL_CA_BUNDLE`、`NODE_EXTRA_CA_CERTS`），不修改持久化配置、系统代理或系统证书信任。停止代理进程需要在其窗口按 `Ctrl+C`。
 
-每台机器在首次启动时生成自己的 CA，目录为用户目录下的 `.http-proxy-toolkit/mitmproxy`。`mitmproxy-ca-cert.pem` 是公有 CA 证书，`mitmproxy-ca.pem` 包含私钥；证书文件类型见 [mitmproxy 证书文档](https://docs.mitmproxy.org/stable/concepts/certificates/)。请勿把该运行目录、真实凭证或原始抓包随工具包分发。
+每台机器在首次启动时生成自己的 CA，目录为 mitmproxy 默认的用户目录下 `.mitmproxy`（`~/.mitmproxy`）。`mitmproxy-ca-cert.pem` 是公有 CA 证书，`mitmproxy-ca.pem` 包含私钥；证书文件类型见 [mitmproxy 证书文档](https://docs.mitmproxy.org/stable/concepts/certificates/)。请勿把该运行目录、真实凭证或原始抓包随工具包分发。
 
 ## 自检与共享
 
@@ -333,4 +333,4 @@ python3 ./tests/self_test.py
 
 验证范围：macOS 已验证 HTTP Header 转发、HTTPS CA 信任、Bash/Zsh 环境启停、端口占用失败和进程停止。Linux 与 Windows 提供对应脚本及命令，尚未进行真机验证。
 
-分享前检查 `assets/http_proxy/proxy_config.json`，保留需要分发的通用规则，移除个人或环境专属值。仅分享工具包文件夹即可；接收者使用自己的客户端配置和本机生成的 CA。
+`assets/http_proxy/proxy_config.json` 已被 `.gitignore` 忽略，不会随 Git 提交；如果直接打包整个目录分享，请先移除或清空该本地文件以免带出个人或环境专属值。仅分享工具包文件夹即可；接收者使用自己的客户端配置和本机生成的 CA。

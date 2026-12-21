@@ -15,7 +15,7 @@ if ($Web -and $WebPort -eq $Port) {
     throw 'WebPort must be different from Port.'
 }
 $toolkitDir = Split-Path -Parent $PSScriptRoot
-$proxyCaDir = Join-Path $env:USERPROFILE '.http-proxy-toolkit\mitmproxy'
+$proxyCaDir = Join-Path $env:USERPROFILE '.mitmproxy'
 $addon = Join-Path $toolkitDir 'assets\http_proxy\add_header.py'
 if ($Web) {
     $proxyBin = (Get-Command mitmweb -ErrorAction Stop).Source

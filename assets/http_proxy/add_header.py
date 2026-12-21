@@ -6,7 +6,7 @@ mitmproxy 脚本：拦截所有 HTTP/HTTPS 请求，支持全局注入 Header、
     mitmdump   -s add_header.py --listen-port 8080   # 无 UI 模式
     mitmweb    -s add_header.py --listen-port 8080   # Web UI 模式
 
-配置文件：proxy_config.json（修改后自动热加载，无需重启代理）
+配置文件：proxy_config.json（可选，不存在时使用默认空配置；修改后自动热加载，无需重启代理）
 """
 
 import base64
@@ -22,8 +22,15 @@ CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "proxy_co
 # ============================================================
 # 配置热加载
 # ============================================================
+_MISSING_CONFIG = object()
+
+
+def _empty_config() -> dict:
+    return {"custom_headers": {}, "request_modifiers": [], "response_modifiers": []}
+
+
 _config_mtime = None
-_config_cache = {"custom_headers": {}, "request_modifiers": [], "response_modifiers": []}
+_config_cache = _empty_config()
 
 
 def _load_config() -> dict:
@@ -42,6 +49,14 @@ def _load_config() -> dict:
         _config_cache = cfg
         print(f"[配置热加载] 已加载配置文件 (mtime={st.st_mtime})")
         return cfg
+    except FileNotFoundError:
+        if _config_mtime is not _MISSING_CONFIG:
+            had_loaded_config = isinstance(_config_mtime, tuple)
+            _config_mtime = _MISSING_CONFIG
+            _config_cache = _empty_config()
+            if had_loaded_config:
+                print("[配置热加载] 配置文件已移除，已恢复默认空配置")
+        return _config_cache
     except Exception as e:
         print(f"[配置热加载] 加载失败: {e}")
         return _config_cache

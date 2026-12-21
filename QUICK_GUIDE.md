@@ -69,13 +69,13 @@ bash ./scripts/install_ca.sh
 ```
 
 - 浏览器或移动设备配置代理后，也可直接访问 `http://mitm.it` 下载并安装当前代理的 CA 证书。
-- Firefox 需在 `about:config` 开启 `security.enterprise_roots.enabled = true`，或在设置中手动导入 `~/.http-proxy-toolkit/mitmproxy/mitmproxy-ca-cert.pem`。
+- Firefox 需在 `about:config` 开启 `security.enterprise_roots.enabled = true`，或在设置中手动导入 `~/.mitmproxy/mitmproxy-ca-cert.pem`。
 
 ---
 
 ## 3. 高频操作速查
 
-规则写入 `assets/http_proxy/proxy_config.json`，**保存后立即热加载，无需重启代理**。Windows 下将 `python3` 替换为 `python`。
+规则写入 `assets/http_proxy/proxy_config.json`（首次写入时自动创建，已被 `.gitignore` 忽略不提交），**保存后立即热加载，无需重启代理**。Windows 下将 `python3` 替换为 `python`。
 
 ### 查看抓包流量
 
@@ -143,7 +143,7 @@ python3 ./scripts/http_proxy.py show    # 查看当前生效规则
 python3 ./scripts/http_proxy.py clear   # 一键清空全部 Header、请求改写与响应改写规则
 ```
 
-复杂规则（多规则、`multipart_form`、`body_base64`、`trailers`、`cookies`、`host_header`、`anticache`、`anticomp` 等）建议直接编辑 `assets/http_proxy/proxy_config.json`，完整示例见 [examples/proxy_config.example.json](./examples/proxy_config.example.json)。
+复杂规则（多规则、`multipart_form`、`body_base64`、`trailers`、`cookies`、`host_header`、`anticache`、`anticomp` 等）建议直接编辑 `assets/http_proxy/proxy_config.json`（不存在时可从示例文件复制创建），完整示例见 [examples/proxy_config.example.json](./examples/proxy_config.example.json)。
 
 ---
 
@@ -169,7 +169,7 @@ bash ./scripts/install_ca.sh --uninstall            # 安装时用了 --system �
 
 | 现象 | 处理方式 |
 |---|---|
-| `CA not found` | 先启动一次 `start_proxy` 生成 `~/.http-proxy-toolkit/mitmproxy/mitmproxy-ca-cert.pem`，再执行 `proxy_env` 或 `install_ca`。 |
+| `CA not found` | 先启动一次 `start_proxy` 生成 `~/.mitmproxy/mitmproxy-ca-cert.pem`，再执行 `proxy_env` 或 `install_ca`。 |
 | HTTPS 证书不受信任 | 确认在同一终端 `source` 了 `proxy_env`；浏览器 / 原生应用先执行 `install_ca` 安装系统 CA。 |
 | 规则未生效 | 执行 `python3 ./scripts/http_proxy.py show` 确认规则；请求/响应改写按顺序仅第一条匹配规则生效。 |
 | 修改 `scheme` 后连不通 | 切换 `https` ↔ `http` 时同步指定 `port`（如 `80` / `443`）。 |
